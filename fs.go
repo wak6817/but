@@ -3,8 +3,11 @@ package main
 import (
 	"archive/zip"
 	"errors"
+	"io"
+	"io/fs"
 	"os"
 	"os/exec"
+	"path/filepath"
 )
 
 func createDir(name, path string) error {
@@ -40,8 +43,16 @@ func copyDir(oldPath, newPath string) error {
 	return cmd.Run()
 }
 
-func zipDir(src, dst string) error {
-	out, err := os.Create(dst)
+func zipDir(oldPath, newPath string) error {
+	if oldPath == "" {
+		return errors.New("oldPath cannot be empty")
+	}
+
+	if newPath == "" {
+		return errors.New("newPath cannot be empty")
+	}
+
+	out, err := os.Create(newPath)
 	if err != nil {
 		return err
 	}
@@ -50,6 +61,32 @@ func zipDir(src, dst string) error {
 	zw := zip.NewWriter(out)
 	defer zw.Close()
 
-	// Add files here
-	return nil
+	return filepath.WalkDir(oldPath, func(path string, d fs.DirEntry, err error) error {
+		if err != nil {
+			return err
+		}
+
+		if d.IsDir() {
+			return nil
+		}
+
+		rel, err := filepath.Rel(oldPath, path)
+		if err != nil {
+			return err
+		}
+
+		f, err := zw.Create(filepath.ToSlash(rel))
+		if err != nil {
+			return err
+		}
+
+		in, err := os.Open(path)
+		if err != nil {
+			return err
+		}
+		defer in.Close()
+
+		_, err = io.Copy(f, in)
+		return err
+	})
 }
