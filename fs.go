@@ -1,6 +1,7 @@
 package main
 
 import (
+	"archive/zip"
 	"errors"
 	"os"
 	"os/exec"
@@ -37,4 +38,18 @@ func copyDir(oldPath, newPath string) error {
 
 	cmd := exec.Command("cp", "-R", oldPath, newPath)
 	return cmd.Run()
+}
+
+func zipDir(src, dst string) error {
+	out, err := os.Create(dst)
+	if err != nil {
+		return err
+	}
+	defer out.Close()
+
+	zw := zip.NewWriter(out)
+	defer zw.Close()
+
+	// Add files here
+	return nil
 }
