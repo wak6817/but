@@ -27,6 +27,41 @@ func main() {
 	title   := "\nbut backup util"
 	options := []string{"list", "help", "exit", "new backup", "delete backup"}
 
+	var args = os.Args
+
+	// Before running in interactive mode, we check if the user passed in a command directly.
+	// If they did, we'll run that command immediately and skip interactive mode.
+	//
+	// We check if the length is greater than 1 (2 or more) because there will always be one argument.
+	if len(args) > 1 {
+		var command = args[1]
+		
+		switch command {
+		case "list":
+			DisplayBackups()
+		case "help":
+			help()
+		case "exit":
+			return
+		case "new":
+			if len(args) != 3 {
+				fmt.Println("Please provide a path to back up. Your command should look like this: `but new <path>`")
+				return
+			}
+
+			NewBackup(args[2])
+		case "delete":
+			if len(args) != 3 {
+				fmt.Println("Please provide a path to delete. Your command should look like this: `but delete <backup>`")
+				return
+			}
+			DeleteBackup(args[2])
+		default:
+			fmt.Printf("Unrecognized command %v. Use 'help' to get a list of commands.\nYou can also run but interactively by calling it with no arguments.", command)
+		}
+		return
+	}
+
 	for {
 		fmt.Printf("%s\n\n", title)
 		for i, option := range options {
